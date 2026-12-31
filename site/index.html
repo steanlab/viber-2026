@@ -5,14 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Открытка для Viber</title>
   <style>
-    body { font-family: system-ui, sans-serif; background: #1a1216; color: #fff; text-align: center; padding: 24px; margin: 0; }
+    body { font-family: system-ui, -apple-system, sans-serif; background: #1a1216; color: #fff; text-align: center; padding: 24px 16px; margin: 0; }
     .box { max-width: 420px; margin: 0 auto; }
-    img { width: 100%; border-radius: 16px; box-shadow: 0 12px 32px rgba(0,0,0,0.5); margin: 16px 0; background: #2b1f24; min-height: 300px; object-fit: cover; }
-    button, .btn { width: 100%; padding: 14px 20px; font-size: 16px; font-weight: 700; border: none; border-radius: 12px; cursor: pointer; margin-bottom: 10px; display: block; box-sizing: border-box; text-decoration: none; }
+    h2 { margin-top: 0; }
+    img { width: 100%; border-radius: 16px; box-shadow: 0 12px 32px rgba(0,0,0,0.55); margin: 14px 0; background: #2b1f24; min-height: 360px; object-fit: cover; }
+    button { width: 100%; padding: 14px 20px; font-size: 16px; font-weight: 700; border: none; border-radius: 12px; cursor: pointer; margin-bottom: 10px; display: block; }
     .gen { background: linear-gradient(135deg, #d9385a, #ff9a3c); color: #fff; }
     .gen:disabled { opacity: 0.6; cursor: wait; }
-    .viber { background: #7360f2; color: #fff; } /* Фирменный цвет Viber */
+    .viber { background: #7360f2; color: #fff; }
     .status { font-size: 14px; color: #f6d365; min-height: 20px; margin-bottom: 8px; }
+    .reset { font-size: 12px; color: #9a8c98; cursor: pointer; text-decoration: underline; display: inline-block; margin-top: 10px; }
   </style>
 </head>
 <body>
@@ -24,43 +26,42 @@
     </button>
     <div id="status" class="status"></div>
 
-    <img id="cardImg" src="./latest.jpg" alt="Открытка">
+    <img id="cardImg" src="./latest.jpg" alt="Открытка для Viber">
 
     <button class="viber" onclick="shareToViber()">Отправить в Viber / Скачать</button>
+    <span class="reset" onclick="localStorage.removeItem('gh_pat'); alert('Токен очищен');">Сбросить сохранённый токен</span>
   </div>
 
   <script>
-    // Вариант 1: URL вашего Cloudflare Worker (оставьте пустым, если используете личный токен в браузере)
-    const WORKER_URL = "https://viber-trigger.YOUR_NAME.workers.dev";
-    const OWNER = "YOUR_GITHUB_USER";
-    const REPO = "YOUR_REPO_NAME";
-    const WORKFLOW = "cards.yml";
+    // Оставьте пустым для запуска через ваш личный токен, либо укажите URL Cloudflare Worker для всех гостей
+    const WORKER_URL = "";
 
+    const OWNER = location.hostname.split(".")[0];
+    const REPO = location.pathname.split("/").filter(Boolean)[0] || "viber-2026";
+    const WORKFLOW = "cards.yml";
     let currentRunId = null;
 
-    // Узнаём ID текущей открытки при открытии страницы
-    fetch('./meta.json?t=' + Date.now(), { cache: 'no-store' })
+    fetch("./meta.json?t=" + Date.now(), { cache: "no-store" })
       .then(r => r.json())
       .then(m => { currentRunId = m.run_id; })
       .catch(() => {});
 
     async function generateCard() {
-      const btn = document.getElementById('genBtn');
-      const status = document.getElementById('status');
+      const btn = document.getElementById("genBtn");
+      const status = document.getElementById("status");
       btn.disabled = true;
-      status.textContent = "Запускаем нейросеть и подбираем мандарины...";
+      status.textContent = "Запускаем генератор...";
 
       try {
-        if (WORKER_URL && !WORKER_URL.includes("YOUR_NAME")) {
+        if (WORKER_URL) {
           const res = await fetch(WORKER_URL, { method: "POST" });
-          if (!res.ok) throw new Error("Ошибка запуска: " + res.status);
+          if (!res.ok) throw new Error("Ошибка Worker: " + res.status);
         } else {
-          // Вариант 2 (без Worker): просим токен один раз у владельца
           let pat = localStorage.getItem("gh_pat");
           if (!pat) {
-            pat = prompt("Введите GitHub Fine-Grained PAT (права Actions: write):");
+            pat = prompt("Вставьте GitHub Fine-Grained Token (права Actions: Read & write) для " + OWNER + "/" + REPO + ":");
             if (!pat) throw new Error("Отменено");
-            localStorage.setItem("gh_pat", pat);
+            localStorage.setItem("gh_pat", pat.trim());
           }
           const res = await fetch(`https://api.github.com/repos/${OWNER}/${REPO}/actions/workflows/${WORKFLOW}/dispatches`, {
             method: "POST",
@@ -71,15 +72,15 @@
             body: JSON.stringify({ ref: "main" })
           });
           if (!res.ok) {
-            if (res.status === 401 || res.status === 403) localStorage.removeItem("gh_pat");
-            throw new Error("GitHub API вернул " + res.status);
+            if (res.status === 401 || res.status === 403 || res.status === 404) localStorage.removeItem("gh_pat");
+            throw new Error("GitHub API вернул ошибку " + res.status);
           }
         }
 
-        status.textContent = "Рисуем фон, насыпаем глиттер (~40–60 сек)...";
+        status.textContent = "Подбираем шрифты, блёстки и поздравление (~45–60 сек)...";
         await waitForNewCard();
 
-        document.getElementById('cardImg').src = `./latest.jpg?v=${Date.now()}`;
+        document.getElementById("cardImg").src = `./latest.jpg?v=${Date.now()}`;
         status.textContent = "Готово! Можно отправлять родителям ❤️";
       } catch (e) {
         status.textContent = "Ошибка: " + e.message;
@@ -89,10 +90,10 @@
     }
 
     async function waitForNewCard() {
-      for (let i = 0; i < 40; i++) { // Ждём до ~2.5 минут (шаг 4 сек)
+      for (let i = 0; i < 45; i++) {
         await new Promise(r => setTimeout(r, 4000));
         try {
-          const res = await fetch('./meta.json?t=' + Date.now(), { cache: 'no-store' });
+          const res = await fetch("./meta.json?t=" + Date.now(), { cache: "no-store" });
           if (!res.ok) continue;
           const meta = await res.json();
           if (meta.run_id && meta.run_id !== currentRunId) {
@@ -101,11 +102,11 @@
           }
         } catch {}
       }
-      throw new Error("Превышено время ожидания сборки");
+      throw new Error("Сборка заняла слишком много времени — обновите страницу чуть позже");
     }
 
     async function shareToViber() {
-      const imgUrl = document.getElementById('cardImg').src;
+      const imgUrl = document.getElementById("cardImg").src;
       const blob = await (await fetch(imgUrl)).blob();
       const file = new File([blob], "viber_card.jpg", { type: "image/jpeg" });
 
