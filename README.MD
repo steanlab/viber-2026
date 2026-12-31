@@ -1,4 +1,9 @@
-# Генератор открыток для Viber
+# 🎄 Генератор открыток для Viber (2027)
+
 <!-- CARD_START -->
-<p align="center"><img src="https://USER.github.io/REPO/latest.jpg?v=1" width="360"></p>
+<p align="center">
+  <em>Первая открытка появится здесь после запуска GitHub Actions...</em>
+</p>
 <!-- CARD_END -->
+
+👉 **[Открыть страницу с кнопкой «Сгенерировать для Viber родителям!»](https://YOUR_LOGIN.github.io/viber-2026/)**
