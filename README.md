@@ -2,7 +2,7 @@
 
 <!-- CARD_START -->
 <p align="center">
-  <img src="https://steanlab.github.io/viber-2026/latest.jpg?v=53037721316" width="360" alt="Открытка дня">
+  <img src="https://steanlab.github.io/viber-2026/latest.jpg?v=53038076532" width="360" alt="Открытка дня">
 </p>
 <p align="center"><a href="https://steanlab.github.io/viber-2026/">👉 Открыть генератор для Viber</a></p>
 <!-- CARD_END -->
