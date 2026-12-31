@@ -2,13 +2,13 @@ name: Viber Card Generator
 
 on:
   schedule:
-    - cron: '17 6 * * *' # Авто-обновление раз в день
-  workflow_dispatch:     # Ручной запуск с кнопки
+    - cron: '17 6 * * *'
+  workflow_dispatch:
 
 permissions:
-  contents: write  # Чтобы обновить README.md
-  pages: write     # Чтобы выложить GitHub Pages
-  id-token: write  # OIDC для deploy-pages
+  contents: write
+  pages: write
+  id-token: write
 
 concurrency:
   group: "card-pipeline"
@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   build:
-    runs-on: ubuntu-24.04 # Безопасный вариант для Playwright
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
 
@@ -32,8 +32,7 @@ jobs:
 
       - name: Generate card into site/latest.jpg
         env:
-          IMAGE_API_KEY: ${{ secrets.FAL_KEY }}
-          LLM_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          FAL_KEY: ${{ secrets.FAL_KEY }}
         run: |
           python generate.py --output site/latest.jpg
           echo "{\"run_id\": \"${{ github.run_id }}\", \"ts\": \"$(date -u +%FT%TZ)\"}" > site/meta.json
@@ -59,16 +58,22 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - name: Update README image URL (cache-bust)
+      - name: Update README image URL
         run: |
-          python -c "
+          python - << 'EOF'
           import re, pathlib
-          p = pathlib.Path('README.md')
-          text = p.read_text(encoding='utf-8')
-          url = 'https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/latest.jpg?v=${{ github.run_id }}'
-          block = f'<!-- CARD_START -->\n<p align=\"center\"><img src=\"{url}\" width=\"360\" alt=\"Открытка дня\"></p>\n<!-- CARD_END -->'
-          p.write_text(re.sub(r'<!-- CARD_START -->.*?<!-- CARD_END -->', block, text, flags=re.S), encoding='utf-8')
-          "
+          p = pathlib.Path("README.md")
+          if not p.exists():
+              p.write_text("# 🎄 Открытки для Viber\n\n<!-- CARD_START --><!-- CARD_END -->\n", encoding="utf-8")
+          text = p.read_text(encoding="utf-8")
+          url = "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/latest.jpg?v=${{ github.run_id }}"
+          block = f'<!-- CARD_START -->\n<p align="center">\n  <img src="{url}" width="360" alt="Открытка дня">\n</p>\n<!-- CARD_END -->'
+          if "<!-- CARD_START -->" in text:
+              text = re.sub(r"<!-- CARD_START -->.*?<!-- CARD_END -->", block, text, flags=re.S)
+          else:
+              text = text + "\n\n" + block
+          p.write_text(text, encoding="utf-8")
+          EOF
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add README.md
