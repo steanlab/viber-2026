@@ -33,11 +33,11 @@ jobs:
           pip install -r requirements.txt
           playwright install chromium --with-deps
 
-      - name: Generate card into site/latest.jpg
+      - name: Generate pack of cards
         env:
           FAL_KEY: ${{ secrets.FAL_KEY }}
         run: |
-          python generate.py --output site/latest.jpg
+          python generate.py --dir site --count 10
           echo "{\"run_id\": \"${{ github.run_id }}\", \"ts\": \"$(date -u +%FT%TZ)\"}" > site/meta.json
 
       - name: Upload Pages artifact
