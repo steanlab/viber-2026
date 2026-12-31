@@ -20,6 +20,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -45,6 +48,8 @@ jobs:
   deploy:
     needs: build
     runs-on: ubuntu-24.04
+    outputs:
+      page_url: ${{ steps.deployment.outputs.page_url }}
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -59,19 +64,36 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Update README image URL
+        env:
+          PAGE_URL: ${{ needs.deploy.outputs.page_url }}
+          RUN_ID: ${{ github.run_id }}
         run: |
           python - << 'EOF'
-          import re, pathlib
+          import os, re, pathlib
+
           p = pathlib.Path("README.md")
           if not p.exists():
               p.write_text("# 🎄 Открытки для Viber\n\n<!-- CARD_START --><!-- CARD_END -->\n", encoding="utf-8")
+
           text = p.read_text(encoding="utf-8")
-          url = "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/latest.jpg?v=${{ github.run_id }}"
-          block = f'<!-- CARD_START -->\n<p align="center">\n  <img src="{url}" width="360" alt="Открытка дня">\n</p>\n<!-- CARD_END -->'
+          base = os.environ["PAGE_URL"].strip().rstrip("/")
+          run_id = os.environ["RUN_ID"]
+          url = f"{base}/latest.jpg?v={run_id}"
+
+          block = (
+              f'<!-- CARD_START -->\n'
+              f'<p align="center">\n'
+              f'  <img src="{url}" width="360" alt="Открытка дня">\n'
+              f'</p>\n'
+              f'<p align="center"><a href="{base}/">👉 Открыть генератор для Viber</a></p>\n'
+              f'<!-- CARD_END -->'
+          )
+
           if "<!-- CARD_START -->" in text:
               text = re.sub(r"<!-- CARD_START -->.*?<!-- CARD_END -->", block, text, flags=re.S)
           else:
               text = text + "\n\n" + block
+
           p.write_text(text, encoding="utf-8")
           EOF
           git config user.name "github-actions[bot]"
